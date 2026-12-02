@@ -68,35 +68,15 @@ footer{text-align:center;color:#586575;font-size:11px;padding:20px}
   text-align:center;
 }
 
-/* Header link to the BCSO Training Schedule */
+/* Keep the schedule link visually consistent with the TEU header buttons */
 .schedule-link{
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  min-height:42px;
-  padding:10px 14px;
-  border:1px solid var(--accent);
-  border-radius:9px;
-  background:linear-gradient(135deg,var(--accent2),var(--accent));
-  color:#17120a;
-  font-size:12px;
-  font-weight:800;
-  letter-spacing:.15px;
   text-decoration:none;
   white-space:nowrap;
-  box-shadow:0 4px 14px rgba(217,164,65,.16);
-  transition:transform .15s ease,filter .15s ease,box-shadow .15s ease;
-}
-.schedule-link:hover{
-  filter:brightness(1.08);
-  transform:translateY(-1px);
-  box-shadow:0 6px 18px rgba(217,164,65,.24);
 }
 .schedule-link:focus-visible{
-  outline:2px solid var(--accent2);
+  outline:2px solid var(--accent);
   outline-offset:3px;
-}
-@media(max-width:600px){
-  .brand{gap:9px;flex-wrap:wrap}
-  .schedule-link{min-height:36px;padding:8px 10px;font-size:10px}
 }
