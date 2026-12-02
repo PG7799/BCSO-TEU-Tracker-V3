@@ -8,6 +8,30 @@
 <meta name="version" content="2026-08-23-connection-error-fix-3">
 </head>
 <body> 
+  <main id="portalLanding" class="portal-landing">
+    <div class="portal-card">
+      <div class="portal-brand">
+        <div class="portal-badge">BCSO</div>
+        <p class="portal-eyebrow">BLAINE COUNTY SHERIFF'S OFFICE</p>
+        <h1>Operations Portal</h1>
+        <p class="portal-subtitle">Select the system you want to access.</p>
+      </div>
+      <div class="portal-options">
+        <button id="openTeuPage" class="portal-option" type="button">
+          <span class="portal-option-icon">TEU</span>
+          <span class="portal-option-copy"><strong>TEU Page</strong><small>Open the Traffic Enforcement Unit tracker</small></span>
+          <span class="portal-option-arrow" aria-hidden="true">→</span>
+        </button>
+        <a class="portal-option" href="https://pg7799.github.io/BCSO-Training-Schedule/public/">
+          <span class="portal-option-icon calendar-icon" aria-hidden="true">CAL</span>
+          <span class="portal-option-copy"><strong>Training Calendar</strong><small>View the BCSO division training schedule</small></span>
+          <span class="portal-option-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <p class="portal-footer">BCSO • Department Systems</p>
+    </div>
+  </main>
+
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
@@ -207,6 +231,13 @@
   </script>
   <script src="config.js?v=20260823-3"></script>
   <script src="app.js?v=20260823-3"></script>
+  <script>
+    document.getElementById('openTeuPage')?.addEventListener('click', () => {
+      document.body.classList.add('portal-entered');
+      document.getElementById('portalLanding')?.classList.add('portal-hidden');
+      document.querySelector('.app-shell')?.classList.remove('portal-app-hidden');
+    });
+  </script>
 
 
 
