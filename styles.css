@@ -88,7 +88,14 @@ footer{text-align:center;color:#586575;font-size:11px;padding:20px}
   gap:18px;
   min-width:0;
 }
-.quick-links{position:relative;flex:0 0 auto}
+.quick-links{
+  position:absolute;
+  left:24px;
+  top:50%;
+  z-index:31;
+  transform:translateY(-50%);
+  flex:0 0 auto;
+}
 .quick-links-toggle{
   list-style:none;
   display:inline-flex;
@@ -165,6 +172,12 @@ footer{text-align:center;color:#586575;font-size:11px;padding:20px}
 }
 @media(max-width:600px){
   .topbar-left{gap:10px}
+  .quick-links{
+    position:relative;
+    left:auto;
+    top:auto;
+    transform:none;
+  }
   .quick-links-toggle{min-height:38px;padding:8px 10px;font-size:11px}
   .brand{gap:9px}
 }
