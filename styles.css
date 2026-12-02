@@ -80,3 +80,44 @@ footer{text-align:center;color:#586575;font-size:11px;padding:20px}
   outline:2px solid var(--accent);
   outline-offset:3px;
 }
+
+/* Compact top-left dropdown for related BCSO tools */
+.quick-links{position:relative;flex:0 0 auto}
+.quick-links-toggle{
+  list-style:none;
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  cursor:pointer;
+  user-select:none;
+}
+.quick-links-toggle::-webkit-details-marker{display:none}
+.quick-links-toggle span{color:var(--muted);font-size:11px}
+.quick-links[open] .quick-links-toggle{border-color:var(--accent)}
+.quick-links-menu{
+  position:absolute;
+  top:calc(100% + 9px);
+  left:0;
+  z-index:30;
+  min-width:220px;
+  padding:6px;
+  border:1px solid var(--border);
+  border-radius:11px;
+  background:#121922;
+  box-shadow:0 14px 35px rgba(0,0,0,.42);
+}
+.quick-link-item{
+  display:block;
+  padding:11px 12px;
+  border-radius:7px;
+  color:var(--text);
+  font-size:12px;
+  font-weight:700;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.quick-link-item:hover,.quick-link-item:focus-visible{
+  background:#1b2734;
+  color:var(--accent2);
+  outline:none;
+}
