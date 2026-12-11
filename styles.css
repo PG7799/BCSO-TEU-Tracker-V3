@@ -315,3 +315,7 @@ body:not(.portal-entered) .app-shell{display:none}
   line-height:1.55;
   white-space:pre-wrap;
 }
+
+/* Denied TEU report status and review actions */
+.approval-pill.denied{background:#3a1718;color:#ff9a97;border:1px solid #71302f}
+.report-modal-actions{gap:10px;flex-wrap:wrap}
