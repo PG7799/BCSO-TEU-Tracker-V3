@@ -629,3 +629,9 @@ begin
   alter publication supabase_realtime add table public.teu_events;
 exception when duplicate_object then null;
 end $$;
+
+
+-- Require a bodycam evidence URL on new activity reports.
+-- Existing reports are preserved and may remain without a link.
+ALTER TABLE public.teu_events
+ADD COLUMN IF NOT EXISTS bodycam_url text;
