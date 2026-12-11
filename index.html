@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>BCSO TEU Activity Tracker</title>
-  <link rel="stylesheet" href="styles.css?v=20261211-dark-textarea">
+  <link rel="stylesheet" href="styles.css?v=20261211-deny-report">
 <meta name="version" content="2026-08-23-connection-error-fix-3">
 </head>
 <body> 
@@ -230,6 +230,7 @@
       <p id="reportModalMessage" class="form-message" role="status"></p>
       <div class="report-modal-actions">
         <button id="approveReportBtn" class="btn primary hidden" type="button">Approve Report</button>
+        <button id="denyReportBtn" class="btn danger hidden" type="button">Deny Report</button>
       </div>
     </div>
   </div>
@@ -256,7 +257,7 @@
     }
   </script>
   <script src="config.js?v=20260823-3"></script>
-  <script src="app.js?v=20261211-long-report-descriptions"></script>
+  <script src="app.js?v=20261211-deny-report"></script>
   <script>
     document.getElementById('openTeuPage')?.addEventListener('click', () => {
       document.body.classList.add('portal-entered');
