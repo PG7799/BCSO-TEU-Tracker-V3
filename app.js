@@ -460,6 +460,13 @@ async function addActivity(event) {
     return;
   }
 
+  const reportDescription = $("notes").value.trim();
+  if (!reportDescription) {
+    showMessage("formMessage", "A report description is required before submitting activity.", "error");
+    $("notes").focus();
+    return;
+  }
+
   const bodycamUrl = $("bodycamUrl").value.trim();
   let validatedBodycamUrl = null;
   if (bodycamUrl) {
@@ -482,7 +489,7 @@ async function addActivity(event) {
     member: rosterMember.callsign,
     activity_date: date,
     month_start: monthKey(dateObject),
-    notes: $("notes").value.trim() || null,
+    notes: reportDescription,
     bodycam_url: validatedBodycamUrl
   };
 
