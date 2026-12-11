@@ -277,3 +277,13 @@ body:not(.portal-entered) .app-shell{display:none}
   .report-preview-cell{max-width:180px}
   .report-modal-card{padding:22px 18px}
 }
+
+
+/* Required bodycam evidence on activity reports */
+.bodycam-url-field{grid-column:1/-1}
+.bodycam-url-field small{display:block;margin-top:6px;color:var(--muted);font-size:11px;line-height:1.5}
+.required-label{display:inline-block;margin-left:7px;color:#f0c96a;font-size:9px;font-weight:900;letter-spacing:.6px}
+.report-proof-section{margin-top:18px}
+.report-bodycam-proof{padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:#0d141c;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.bodycam-proof-link{display:inline-flex;align-items:center;gap:7px;color:#f0bd55;font-weight:800;text-decoration:none}
+.bodycam-proof-link:hover{text-decoration:underline;color:#ffd77f}
