@@ -184,7 +184,7 @@ async function load() {
   try {
     let {data, error} = await sb
       .from("teu_events")
-      .select("id,category,member,activity_date,notes,created_at,approval_status,approved_at,approved_by")
+      .select("id,category,member,activity_date,notes,bodycam_url,created_at,approval_status,approved_at,approved_by")
       .eq("month_start", monthKey(currentMonth))
       .order("created_at", {ascending:false});
 
@@ -323,6 +323,24 @@ function openReportDetails(id) {
   $("reportDetailTitle").textContent = category;
   $("reportDetailMeta").textContent = `${report.member || "Unknown member"} • ${new Date(`${report.activity_date}T00:00:00`).toLocaleDateString()}`;
   $("reportDetailMessage").textContent = report.notes || "No report message was provided.";
+  const proofLink = String(report.bodycam_url || "").trim();
+  const proofContainer = $("reportBodycamProof");
+  if (proofLink) {
+    let safeProofUrl = null;
+    try {
+      const parsedProofUrl = new URL(proofLink);
+      if (parsedProofUrl.protocol === "https:" || parsedProofUrl.protocol === "http:") {
+        safeProofUrl = parsedProofUrl.href;
+      }
+    } catch (_) {}
+    proofContainer.innerHTML = safeProofUrl
+      ? `<a class="bodycam-proof-link" href="${escapeHtml(safeProofUrl)}" target="_blank" rel="noopener noreferrer">Open bodycam footage <span aria-hidden="true">↗</span></a>`
+      : "The submitted footage link is invalid.";
+    proofContainer.classList.remove("hidden");
+  } else {
+    proofContainer.textContent = "No bodycam footage link was attached.";
+    proofContainer.classList.remove("hidden");
+  }
   $("reportDetailStatus").textContent = isApproved ? "APPROVED" : "PENDING APPROVAL";
   $("reportDetailStatus").className = `approval-pill ${isApproved ? "approved" : "pending"}`;
   $("reportApprovedAt").textContent = isApproved && report.approved_at
@@ -427,12 +445,26 @@ async function addActivity(event) {
     return;
   }
 
+  const bodycamUrl = $("bodycamUrl").value.trim();
+  let parsedBodycamUrl;
+  try {
+    parsedBodycamUrl = new URL(bodycamUrl);
+  } catch (_) {
+    showMessage("formMessage", "Enter a valid bodycam footage link.", "error");
+    return;
+  }
+  if (!["https:", "http:"].includes(parsedBodycamUrl.protocol)) {
+    showMessage("formMessage", "The bodycam link must start with https:// or http://.", "error");
+    return;
+  }
+
   const payload = {
     category: $("category").value,
     member: rosterMember.callsign,
     activity_date: date,
     month_start: monthKey(dateObject),
-    notes: $("notes").value.trim() || null
+    notes: $("notes").value.trim() || null,
+    bodycam_url: parsedBodycamUrl.href
   };
 
   const {error} = await sb.from("teu_events").insert(payload);
@@ -443,6 +475,7 @@ async function addActivity(event) {
   }
 
   $("notes").value = "";
+  $("bodycamUrl").value = "";
   showMessage(
     "formMessage",
     approvalSchemaReady
