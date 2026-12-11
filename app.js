@@ -48,6 +48,7 @@ let events = [];
 let roster = [];
 let currentSession = null;
 let currentUserIsAdmin = false;
+let approvalSchemaReady = true;
 
 function normalizeTEUUsername(value = "") {
   return String(value).trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
@@ -174,13 +175,45 @@ async function load() {
   }
 
   try {
-    const {data, error} = await sb
+    let {data, error} = await sb
       .from("teu_events")
       .select("id,category,member,activity_date,notes,created_at,approval_status,approved_at,approved_by")
       .eq("month_start", monthKey(currentMonth))
       .order("created_at", {ascending:false});
 
-    if (error) {
+    approvalSchemaReady = true;
+
+    // Keep the dashboard and historical activity visible until the approval
+    // migration has been applied. This fallback does not delete or modify data.
+    if (error && (
+      error.code === "42703" ||
+      /approval_status.*does not exist|column .*approval_status.* does not exist/i.test(error.message || "")
+    )) {
+      const legacyResult = await sb
+        .from("teu_events")
+        .select("id,category,member,activity_date,notes,created_at")
+        .eq("month_start", monthKey(currentMonth))
+        .order("created_at", {ascending:false});
+
+      if (legacyResult.error) {
+        setStatus(false, "Database error");
+        showMessage("formMessage", legacyResult.error.message, "error");
+        throw legacyResult.error;
+      }
+
+      approvalSchemaReady = false;
+      data = (legacyResult.data || []).map(report => ({
+        ...report,
+        approval_status: "approved",
+        approved_at: report.created_at,
+        approved_by: null
+      }));
+      showMessage(
+        "formMessage",
+        "Your reports are still in the database. Run the report approval SQL migration to enable pending/approved review.",
+        "error"
+      );
+    } else if (error) {
       setStatus(false, "Database error");
       showMessage("formMessage", error.message, "error");
       throw error;
@@ -288,7 +321,7 @@ function openReportDetails(id) {
   $("reportApprovedAt").textContent = isApproved && report.approved_at
     ? `Approved on ${new Date(report.approved_at).toLocaleString()}`
     : isApproved ? "Approved" : "This report is waiting for administrator review.";
-  $("approveReportBtn").classList.toggle("hidden", !currentUserIsAdmin || isApproved);
+  $("approveReportBtn").classList.toggle("hidden", !approvalSchemaReady || !currentUserIsAdmin || isApproved);
   $("approveReportBtn").disabled = false;
   $("reportModalMessage").textContent = "";
   $("reportModal").classList.remove("hidden");
@@ -389,7 +422,13 @@ async function addActivity(event) {
   }
 
   $("notes").value = "";
-  showMessage("formMessage", "Report submitted and is awaiting administrator approval.", "success");
+  showMessage(
+    "formMessage",
+    approvalSchemaReady
+      ? "Report submitted and is awaiting administrator approval."
+      : "Activity recorded. Run the report approval SQL migration to enable administrator approval.",
+    "success"
+  );
   await load();
 }
 
