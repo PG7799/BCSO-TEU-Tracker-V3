@@ -268,9 +268,9 @@ select
     r.name,
     r.rank,
     r.subdivision_rank,
-    r.certifications,
     r.active,
-    count(e.id)::integer as monthly_reports
+    count(e.id)::integer as monthly_reports,
+    r.certifications
 from public.teu_roster r
 left join public.teu_events e
     on lower(e.member) = lower(r.callsign)
