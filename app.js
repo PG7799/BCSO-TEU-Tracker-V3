@@ -182,11 +182,30 @@ async function load() {
   }
 
   try {
-    let {data, error} = await sb
-      .from("teu_events")
-      .select("id,category,member,activity_date,notes,bodycam_url,created_at,approval_status,approved_at,approved_by")
-      .eq("month_start", monthKey(currentMonth))
-      .order("created_at", {ascending:false});
+    const fetchAllMonthlyEvents = async (includeApprovalFields) => {
+      const pageSize = 1000;
+      const allRows = [];
+      let offset = 0;
+      while (true) {
+        let query = sb.from("teu_events").select(
+          includeApprovalFields
+            ? "id,category,member,activity_date,notes,bodycam_url,created_at,approval_status,approved_at,approved_by"
+            : "id,category,member,activity_date,notes,bodycam_url,created_at"
+        )
+          .eq("month_start", monthKey(currentMonth))
+          .order("created_at", {ascending:false})
+          .range(offset, offset + pageSize - 1);
+        const page = await query;
+        if (page.error) return {data:null,error:page.error};
+        const rows = page.data || [];
+        allRows.push(...rows);
+        if (rows.length < pageSize) break;
+        offset += pageSize;
+      }
+      return {data:allRows,error:null};
+    };
+
+    let {data, error} = await fetchAllMonthlyEvents(true);
 
     approvalSchemaReady = true;
 
@@ -196,11 +215,7 @@ async function load() {
       error.code === "42703" ||
       /approval_status.*does not exist|column .*approval_status.* does not exist/i.test(error.message || "")
     )) {
-      const legacyResult = await sb
-        .from("teu_events")
-        .select("id,category,member,activity_date,notes,created_at")
-        .eq("month_start", monthKey(currentMonth))
-        .order("created_at", {ascending:false});
+      const legacyResult = await fetchAllMonthlyEvents(false);
 
       if (legacyResult.error) {
         setStatus(false, "Database error");
@@ -296,7 +311,7 @@ function renderSummary() {
 
 function renderTable() {
   $("activityTable").innerHTML = events.length
-    ? events.slice(0,100).map(event => {
+    ? events.map(event => {
       const approved = event.approval_status === "approved";
       const statusLabel = approved ? "APPROVED" : "PENDING APPROVAL";
       const preview = String(event.notes || "No report message provided.").replace(/\\s+/g, " ").trim();
