@@ -96,8 +96,8 @@
             <input id="activityDate" type="date" required>
           </label>
           <label class="wide">
-            Notes
-            <input id="notes" maxlength="2000" placeholder="Enter the report details (up to 2,000 characters)">
+            Report Description <span class="required-label">REQUIRED</span>
+            <input id="notes" maxlength="2000" required placeholder="Describe what happened (required, up to 2,000 characters)">
           </label>
           <label class="wide bodycam-url-field">
             Bodycam Footage Link <span class="required-label">HIGHLY ENCOURAGED</span>
@@ -256,7 +256,7 @@
     }
   </script>
   <script src="config.js?v=20260823-3"></script>
-  <script src="app.js?v=20261211-all-month-reports"></script>
+  <script src="app.js?v=20261211-required-report-description"></script>
   <script>
     document.getElementById('openTeuPage')?.addEventListener('click', () => {
       document.body.classList.add('portal-entered');
