@@ -63,7 +63,7 @@ with check (
 create or replace view public.teu_monthly_member_reports as
 select
   r.id as roster_id, r.callsign, r.name, r.rank, r.subdivision_rank,
-  r.active, r.certifications, count(e.id)::integer as monthly_reports
+  r.active, count(e.id)::integer as monthly_reports, r.certifications
 from public.teu_roster r
 left join public.teu_events e
   on lower(e.member) = lower(r.callsign)
