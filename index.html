@@ -100,9 +100,9 @@
             <input id="notes" maxlength="2000" placeholder="Enter the report details (up to 2,000 characters)">
           </label>
           <label class="wide bodycam-url-field">
-            Bodycam Footage Link <span class="required-label">REQUIRED PROOF</span>
-            <input id="bodycamUrl" type="url" required maxlength="2048" placeholder="https://... paste a shareable bodycam recording link">
-            <small>Attach a viewable link to the footage supporting this activity report. Anyone reviewing the report must be able to open it.</small>
+            Bodycam Footage Link <span class="required-label">HIGHLY ENCOURAGED</span>
+            <input id="bodycamUrl" type="url" maxlength="2048" placeholder="https://... paste a shareable bodycam recording link (optional)">
+            <small>Bodycam footage is strongly encouraged as supporting evidence so administrators can verify the activity. You can submit the report without a link.</small>
           </label>
           <button class="btn primary" type="submit">+ Add Activity</button>
         </form>
@@ -256,7 +256,7 @@
     }
   </script>
   <script src="config.js?v=20260823-3"></script>
-  <script src="app.js?v=20261210-bodycam-proof"></script>
+  <script src="app.js?v=20261210-bodycam-optional"></script>
   <script>
     document.getElementById('openTeuPage')?.addEventListener('click', () => {
       document.body.classList.add('portal-entered');
