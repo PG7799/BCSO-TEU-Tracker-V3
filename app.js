@@ -110,6 +110,7 @@ function setup() {
   });
   $("closeReportModal").addEventListener("click", closeReportDetails);
   $("approveReportBtn").addEventListener("click", approveCurrentReport);
+  $("denyReportBtn").addEventListener("click", denyCurrentReport);
 
   renderStats();
   renderSummary();
@@ -189,7 +190,7 @@ async function load() {
       while (true) {
         let query = sb.from("teu_events").select(
           includeApprovalFields
-            ? "id,category,member,activity_date,notes,bodycam_url,created_at,approval_status,approved_at,approved_by"
+            ? "id,category,member,activity_date,notes,bodycam_url,created_at,approval_status,approved_at,approved_by,rejected_at,rejected_by"
             : "id,category,member,activity_date,notes,bodycam_url,created_at"
         )
           .eq("month_start", monthKey(currentMonth))
@@ -313,7 +314,8 @@ function renderTable() {
   $("activityTable").innerHTML = events.length
     ? events.map(event => {
       const approved = event.approval_status === "approved";
-      const statusLabel = approved ? "APPROVED" : "PENDING APPROVAL";
+      const denied = event.approval_status === "rejected";
+      const statusLabel = approved ? "APPROVED" : denied ? "DENIED" : "PENDING APPROVAL";
       const preview = String(event.notes || "No report message provided.").replace(/\\s+/g, " ").trim();
       return `
         <tr class="report-row" data-event-id="${escapeHtml(event.id)}" tabindex="0" role="button" aria-label="View report details for ${escapeHtml(event.member || "member")}">
@@ -321,7 +323,7 @@ function renderTable() {
           <td>${escapeHtml(categoryMap[event.category]?.label || event.category)}</td>
           <td>${escapeHtml(event.member || "—")}</td>
           <td class="report-preview-cell">${escapeHtml(preview || "No report message provided.")}</td>
-          <td><span class="approval-pill ${approved ? "approved" : "pending"}">${statusLabel}</span></td>
+          <td><span class="approval-pill ${approved ? "approved" : denied ? "denied" : "pending"}">${statusLabel}</span></td>
         </tr>`;
     }).join("")
     : `<tr><td colspan="5" class="empty">No activity recorded yet.</td></tr>`;
@@ -335,6 +337,7 @@ function openReportDetails(id) {
   activeReportId = String(report.id);
   const category = categoryMap[report.category]?.label || report.category;
   const isApproved = report.approval_status === "approved";
+  const isDenied = report.approval_status === "rejected";
   $("reportDetailTitle").textContent = category;
   $("reportDetailMeta").textContent = `${report.member || "Unknown member"} • ${new Date(`${report.activity_date}T00:00:00`).toLocaleDateString()}`;
   $("reportDetailMessage").textContent = report.notes || "No report message was provided.";
@@ -356,15 +359,17 @@ function openReportDetails(id) {
     proofContainer.textContent = "No bodycam footage link was attached.";
     proofContainer.classList.remove("hidden");
   }
-  $("reportDetailStatus").textContent = isApproved ? "APPROVED" : "PENDING APPROVAL";
-  $("reportDetailStatus").className = `approval-pill ${isApproved ? "approved" : "pending"}`;
+  $("reportDetailStatus").textContent = isApproved ? "APPROVED" : isDenied ? "DENIED" : "PENDING APPROVAL";
+  $("reportDetailStatus").className = `approval-pill ${isApproved ? "approved" : isDenied ? "denied" : "pending"}`;
   $("reportApprovedAt").textContent = isApproved && report.approved_at
     ? `Approved on ${new Date(report.approved_at).toLocaleString()}`
-    : isApproved ? "Approved" : "This report is waiting for administrator review.";
-  const canApprove = approvalSchemaReady && currentUserIsAdmin && !isApproved;
-  $("approveReportBtn").classList.toggle("hidden", !canApprove);
-  $("approveReportBtn").disabled = !canApprove;
+    : isApproved ? "Approved" : isDenied ? `Denied${report.rejected_at ? ` on ${new Date(report.rejected_at).toLocaleString()}` : ""}. This report is excluded from statistics.` : "This report is waiting for administrator review.";
+  const canReview = approvalSchemaReady && currentUserIsAdmin && !isApproved && !isDenied;
+  $("approveReportBtn").classList.toggle("hidden", !canReview);
+  $("approveReportBtn").disabled = !canReview;
   $("approveReportBtn").textContent = "Approve Report";
+  $("denyReportBtn").classList.toggle("hidden", !canReview);
+  $("denyReportBtn").disabled = !canReview;
   $("reportModalMessage").textContent = "";
   $("reportModal").classList.remove("hidden");
 }
@@ -412,6 +417,44 @@ async function approveCurrentReport() {
   if (updated) {
     openReportDetails(updated.id);
     $("reportModalMessage").textContent = "Report approved successfully.";
+  }
+}
+
+async function denyCurrentReport() {
+  if (!currentUserIsAdmin || !currentSession || !activeReportId) {
+    $("reportModalMessage").textContent = "Administrator access is required.";
+    return;
+  }
+  if (!window.confirm("Deny this report? It will remain visible for recordkeeping but will not count toward TEU statistics.")) return;
+
+  $("denyReportBtn").disabled = true;
+  $("approveReportBtn").disabled = true;
+  $("reportModalMessage").textContent = "Denying report…";
+  const {data,error} = await sb.from("teu_events").update({
+    approval_status: "rejected",
+    rejected_by: currentSession.user.id,
+    rejected_at: new Date().toISOString()
+  }).eq("id", activeReportId).eq("approval_status", "pending").select("id").maybeSingle();
+
+  if (error) {
+    $("denyReportBtn").disabled = false;
+    $("approveReportBtn").disabled = false;
+    $("reportModalMessage").textContent = `Could not deny report: ${error.message}`;
+    return;
+  }
+  if (!data) {
+    $("denyReportBtn").disabled = false;
+    $("approveReportBtn").disabled = false;
+    $("reportModalMessage").textContent = "No report was updated. It may already have been reviewed, or your account may not have database approval permissions.";
+    await load();
+    return;
+  }
+  const reportId = activeReportId;
+  await load();
+  const updated = events.find(item => String(item.id) === reportId);
+  if (updated) {
+    openReportDetails(updated.id);
+    $("reportModalMessage").textContent = "Report denied. It remains saved and is excluded from statistics.";
   }
 }
 
@@ -658,7 +701,7 @@ async function login(event) {
   await load();
   showMessage(
     "adminMessage",
-    "Signed in. You can approve submitted reports and use the available admin tools.",
+    "Signed in. You can approve or deny submitted reports and use the available admin tools.",
     "success"
   );
 }
