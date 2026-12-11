@@ -446,16 +446,20 @@ async function addActivity(event) {
   }
 
   const bodycamUrl = $("bodycamUrl").value.trim();
-  let parsedBodycamUrl;
-  try {
-    parsedBodycamUrl = new URL(bodycamUrl);
-  } catch (_) {
-    showMessage("formMessage", "Enter a valid bodycam footage link.", "error");
-    return;
-  }
-  if (!["https:", "http:"].includes(parsedBodycamUrl.protocol)) {
-    showMessage("formMessage", "The bodycam link must start with https:// or http://.", "error");
-    return;
+  let validatedBodycamUrl = null;
+  if (bodycamUrl) {
+    let parsedBodycamUrl;
+    try {
+      parsedBodycamUrl = new URL(bodycamUrl);
+    } catch (_) {
+      showMessage("formMessage", "Enter a valid bodycam footage link, or leave the field blank.", "error");
+      return;
+    }
+    if (!["https:", "http:"].includes(parsedBodycamUrl.protocol)) {
+      showMessage("formMessage", "The bodycam link must start with https:// or http://.", "error");
+      return;
+    }
+    validatedBodycamUrl = parsedBodycamUrl.href;
   }
 
   const payload = {
@@ -464,7 +468,7 @@ async function addActivity(event) {
     activity_date: date,
     month_start: monthKey(dateObject),
     notes: $("notes").value.trim() || null,
-    bodycam_url: parsedBodycamUrl.href
+    bodycam_url: validatedBodycamUrl
   };
 
   const {error} = await sb.from("teu_events").insert(payload);
