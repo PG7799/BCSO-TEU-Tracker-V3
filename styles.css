@@ -305,3 +305,12 @@ body:not(.portal-entered) .app-shell{display:none}
 @media(max-width:700px){
   .activity-table-wrap{max-height:760px}
 }
+
+/* Longer TEU activity report descriptions */
+#notes{
+  width:100%;
+  min-height:150px;
+  resize:vertical;
+  line-height:1.55;
+  white-space:pre-wrap;
+}
