@@ -99,6 +99,11 @@
             Notes
             <input id="notes" maxlength="2000" placeholder="Enter the report details (up to 2,000 characters)">
           </label>
+          <label class="wide bodycam-url-field">
+            Bodycam Footage Link <span class="required-label">REQUIRED PROOF</span>
+            <input id="bodycamUrl" type="url" required maxlength="2048" placeholder="https://... paste a shareable bodycam recording link">
+            <small>Attach a viewable link to the footage supporting this activity report. Anyone reviewing the report must be able to open it.</small>
+          </label>
           <button class="btn primary" type="submit">+ Add Activity</button>
         </form>
         <div id="formMessage" class="form-message"></div>
@@ -217,6 +222,10 @@
       <p id="reportDetailMeta" class="muted"></p>
       <div class="report-detail-status"><span id="reportDetailStatus" class="approval-pill pending">PENDING APPROVAL</span></div>
       <div id="reportDetailMessage" class="report-full-message"></div>
+      <div class="report-proof-section">
+        <p class="eyebrow">BODYCAM FOOTAGE / PROOF</p>
+        <div id="reportBodycamProof" class="report-bodycam-proof"></div>
+      </div>
       <p id="reportApprovedAt" class="report-approved-at"></p>
       <p id="reportModalMessage" class="form-message" role="status"></p>
       <div class="report-modal-actions">
