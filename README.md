@@ -226,3 +226,15 @@ Deploy:
 `supabase functions deploy manage-teu-member`
 
 Run the username/password SQL section before testing.
+
+## Report details and approval workflow
+
+Recent Activity rows are clickable and open the full report message and details.
+New reports are marked **Pending Approval**. Signed-in TEU administrators can
+approve reports; the status and approval timestamp are visible to everyone.
+Dashboard category totals and roster monthly report totals count approved
+reports only. Existing reports are preserved as approved by the migration.
+
+For an existing Supabase database, run `supabase/report-approval-migration.sql`
+in the Supabase SQL Editor before using the updated website. The migration is
+also appended to `supabase.sql` for complete/fresh setup.
