@@ -101,6 +101,13 @@ function setup() {
     const row = event.target.closest("tr[data-event-id]");
     if (row) openReportDetails(row.dataset.eventId);
   });
+  $("activityTable").addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const row = event.target.closest("tr[data-event-id]");
+    if (!row) return;
+    event.preventDefault();
+    openReportDetails(row.dataset.eventId);
+  });
   $("closeReportModal").addEventListener("click", closeReportDetails);
   $("approveReportBtn").addEventListener("click", approveCurrentReport);
 
@@ -321,8 +328,10 @@ function openReportDetails(id) {
   $("reportApprovedAt").textContent = isApproved && report.approved_at
     ? `Approved on ${new Date(report.approved_at).toLocaleString()}`
     : isApproved ? "Approved" : "This report is waiting for administrator review.";
-  $("approveReportBtn").classList.toggle("hidden", !approvalSchemaReady || !currentUserIsAdmin || isApproved);
-  $("approveReportBtn").disabled = false;
+  const canApprove = approvalSchemaReady && currentUserIsAdmin && !isApproved;
+  $("approveReportBtn").classList.toggle("hidden", !canApprove);
+  $("approveReportBtn").disabled = !canApprove;
+  $("approveReportBtn").textContent = "Approve Report";
   $("reportModalMessage").textContent = "";
   $("reportModal").classList.remove("hidden");
 }
@@ -353,12 +362,24 @@ async function approveCurrentReport() {
 
   if (error) {
     $("approveReportBtn").disabled = false;
-    $("reportModalMessage").textContent = `Could not approve report: ${error.message}. Make sure the report-approval SQL migration has been run.`;
+    $("reportModalMessage").textContent = `Could not approve report: ${error.message}`;
     return;
   }
+  if (!data) {
+    $("approveReportBtn").disabled = false;
+    $("reportModalMessage").textContent =
+      "No report was updated. It may already be approved, or your account may not have database approval permissions.";
+    await load();
+    return;
+  }
+
+  const reportId = activeReportId;
   await load();
-  const updated = events.find(item => String(item.id) === activeReportId);
-  if (updated) openReportDetails(updated.id);
+  const updated = events.find(item => String(item.id) === reportId);
+  if (updated) {
+    openReportDetails(updated.id);
+    $("reportModalMessage").textContent = "Report approved successfully.";
+  }
 }
 
 async function addActivity(event) {
@@ -574,7 +595,8 @@ async function login(event) {
     return;
   }
 
-  updateAdminUI(data.session);
+  await updateAdminUI(data.session);
+  await load();
   showMessage(
     "adminMessage",
     "Signed in. You can approve submitted reports and use the available admin tools.",
