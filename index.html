@@ -97,7 +97,7 @@
           </label>
           <label class="wide">
             Notes
-            <input id="notes" maxlength="200" placeholder="Optional details">
+            <input id="notes" maxlength="2000" placeholder="Enter the report details (up to 2,000 characters)">
           </label>
           <button class="btn primary" type="submit">+ Add Activity</button>
         </form>
@@ -167,7 +167,8 @@
                 <th>Date</th>
                 <th>Activity</th>
                 <th>Member / Callsign</th>
-                <th>Notes</th>
+                <th>Report Message</th>
+                <th>Approval</th>
               </tr>
             </thead>
             <tbody id="activityTable"></tbody>
@@ -205,6 +206,22 @@
         <button id="logoutBtn" class="btn secondary">Sign Out</button>
       </div>
       <div id="adminMessage" class="form-message"></div>
+    </div>
+  </div>
+
+  <div id="reportModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="reportDetailTitle">
+    <div class="modal-card report-modal-card">
+      <button class="modal-close" id="closeReportModal" type="button" aria-label="Close">×</button>
+      <p class="eyebrow">TEU ACTIVITY REPORT</p>
+      <h3 id="reportDetailTitle">Report details</h3>
+      <p id="reportDetailMeta" class="muted"></p>
+      <div class="report-detail-status"><span id="reportDetailStatus" class="approval-pill pending">PENDING APPROVAL</span></div>
+      <div id="reportDetailMessage" class="report-full-message"></div>
+      <p id="reportApprovedAt" class="report-approved-at"></p>
+      <p id="reportModalMessage" class="form-message" role="status"></p>
+      <div class="report-modal-actions">
+        <button id="approveReportBtn" class="btn primary hidden" type="button">Approve Report</button>
+      </div>
     </div>
   </div>
 
