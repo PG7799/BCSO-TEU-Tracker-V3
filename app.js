@@ -96,6 +96,12 @@ function setup() {
   $("logoutBtn").addEventListener("click", logout);
   $("resetMonthBtn").addEventListener("click", resetMonth);
   $("rosterForm").addEventListener("submit", addRosterMember);
+  $("activityTable").addEventListener("click", event => {
+    const row = event.target.closest("tr[data-event-id]");
+    if (row) openReportDetails(row.dataset.eventId);
+  });
+  $("closeReportModal").addEventListener("click", closeReportDetails);
+  $("approveReportBtn").addEventListener("click", approveCurrentReport);
 
   renderStats();
   renderSummary();
@@ -170,7 +176,7 @@ async function load() {
   try {
     const {data, error} = await sb
       .from("teu_events")
-      .select("id,category,member,activity_date,notes,created_at")
+      .select("id,category,member,activity_date,notes,created_at,approval_status,approved_at,approved_by")
       .eq("month_start", monthKey(currentMonth))
       .order("created_at", {ascending:false});
 
@@ -205,7 +211,12 @@ async function load() {
   }
 }
 
+function approvedEvents() {
+  return events.filter(event => event.approval_status === "approved");
+}
+
 function renderStats() {
+  const approved = approvedEvents();
   const priority = [
     "arrest","pit","pursuit","citation",
     "crash","grappler","felony_stop","dui"
@@ -213,7 +224,7 @@ function renderStats() {
 
   $("statsGrid").innerHTML = priority.map(key => {
     const category = categoryMap[key];
-    const count = events.filter(e => e.category === key).length;
+    const count = approved.filter(e => e.category === key).length;
 
     return `
       <div class="stat">
@@ -226,7 +237,7 @@ function renderStats() {
 
 function renderSummary() {
   const counts = {};
-  events.forEach(event => {
+  approvedEvents().forEach(event => {
     counts[event.category] = (counts[event.category] || 0) + 1;
   });
 
@@ -245,15 +256,76 @@ function renderSummary() {
 
 function renderTable() {
   $("activityTable").innerHTML = events.length
-    ? events.slice(0,100).map(event => `
-      <tr>
-        <td>${new Date(`${event.activity_date}T00:00:00`).toLocaleDateString()}</td>
-        <td>${escapeHtml(categoryMap[event.category]?.label || event.category)}</td>
-        <td>${escapeHtml(event.member || "—")}</td>
-        <td>${escapeHtml(event.notes || "—")}</td>
-      </tr>
-    `).join("")
-    : `<tr><td colspan="4" class="empty">No activity recorded yet.</td></tr>`;
+    ? events.slice(0,100).map(event => {
+      const approved = event.approval_status === "approved";
+      const statusLabel = approved ? "APPROVED" : "PENDING APPROVAL";
+      const preview = String(event.notes || "No report message provided.").replace(/\\s+/g, " ").trim();
+      return `
+        <tr class="report-row" data-event-id="${escapeHtml(event.id)}" tabindex="0" role="button" aria-label="View report details for ${escapeHtml(event.member || "member")}">
+          <td>${new Date(`${event.activity_date}T00:00:00`).toLocaleDateString()}</td>
+          <td>${escapeHtml(categoryMap[event.category]?.label || event.category)}</td>
+          <td>${escapeHtml(event.member || "—")}</td>
+          <td class="report-preview-cell">${escapeHtml(preview || "No report message provided.")}</td>
+          <td><span class="approval-pill ${approved ? "approved" : "pending"}">${statusLabel}</span></td>
+        </tr>`;
+    }).join("")
+    : `<tr><td colspan="5" class="empty">No activity recorded yet.</td></tr>`;
+}
+
+let activeReportId = null;
+
+function openReportDetails(id) {
+  const report = events.find(item => String(item.id) === String(id));
+  if (!report) return;
+  activeReportId = String(report.id);
+  const category = categoryMap[report.category]?.label || report.category;
+  const isApproved = report.approval_status === "approved";
+  $("reportDetailTitle").textContent = category;
+  $("reportDetailMeta").textContent = `${report.member || "Unknown member"} • ${new Date(`${report.activity_date}T00:00:00`).toLocaleDateString()}`;
+  $("reportDetailMessage").textContent = report.notes || "No report message was provided.";
+  $("reportDetailStatus").textContent = isApproved ? "APPROVED" : "PENDING APPROVAL";
+  $("reportDetailStatus").className = `approval-pill ${isApproved ? "approved" : "pending"}`;
+  $("reportApprovedAt").textContent = isApproved && report.approved_at
+    ? `Approved on ${new Date(report.approved_at).toLocaleString()}`
+    : isApproved ? "Approved" : "This report is waiting for administrator review.";
+  $("approveReportBtn").classList.toggle("hidden", !currentUserIsAdmin || isApproved);
+  $("approveReportBtn").disabled = false;
+  $("reportModalMessage").textContent = "";
+  $("reportModal").classList.remove("hidden");
+}
+
+function closeReportDetails() {
+  $("reportModal").classList.add("hidden");
+  activeReportId = null;
+}
+
+async function approveCurrentReport() {
+  if (!currentUserIsAdmin || !currentSession || !activeReportId) {
+    $("reportModalMessage").textContent = "Administrator access is required.";
+    return;
+  }
+  $("approveReportBtn").disabled = true;
+  $("reportModalMessage").textContent = "Approving report…";
+  const {data,error} = await sb
+    .from("teu_events")
+    .update({
+      approval_status: "approved",
+      approved_by: currentSession.user.id,
+      approved_at: new Date().toISOString()
+    })
+    .eq("id", activeReportId)
+    .eq("approval_status", "pending")
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    $("approveReportBtn").disabled = false;
+    $("reportModalMessage").textContent = `Could not approve report: ${error.message}. Make sure the report-approval SQL migration has been run.`;
+    return;
+  }
+  await load();
+  const updated = events.find(item => String(item.id) === activeReportId);
+  if (updated) openReportDetails(updated.id);
 }
 
 async function addActivity(event) {
@@ -317,7 +389,7 @@ async function addActivity(event) {
   }
 
   $("notes").value = "";
-  showMessage("formMessage", "Activity recorded.", "success");
+  showMessage("formMessage", "Report submitted and is awaiting administrator approval.", "success");
   await load();
 }
 
@@ -436,6 +508,7 @@ async function updateAdminUI(session) {
 
   populateMemberSelect();
   renderRoster();
+  renderTable();
 }
 async function login(event) {
   event.preventDefault();
@@ -465,7 +538,7 @@ async function login(event) {
   updateAdminUI(data.session);
   showMessage(
     "adminMessage",
-    "Signed in. The only available admin action is monthly reset.",
+    "Signed in. You can approve submitted reports and use the available admin tools.",
     "success"
   );
 }
@@ -557,7 +630,7 @@ function populateMemberSelect() {
   select.disabled = true;
 }
 function getCurrentMonthReportCount(callsign) {
-  return events.filter(event =>
+  return approvedEvents().filter(event =>
     event.member &&
     String(event.member).toLowerCase() === String(callsign).toLowerCase() &&
     monthKey(new Date(`${event.activity_date}T00:00:00`)) === monthKey(currentMonth)
