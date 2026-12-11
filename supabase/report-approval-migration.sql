@@ -26,7 +26,7 @@ begin
   ) then
     alter table public.teu_events
       add constraint teu_events_approval_status_check
-      check (approval_status in ('pending','approved'));
+      check (approval_status in ('pending','approved','rejected'));
   end if;
 end $$;
 
@@ -84,3 +84,21 @@ end $$;
 -- Existing reports are preserved and may remain without a link.
 ALTER TABLE public.teu_events
 ADD COLUMN IF NOT EXISTS bodycam_url text;
+
+
+-- Enable administrator denial of pending reports with an audit trail.
+alter table public.teu_events
+  add column if not exists rejected_at timestamptz;
+
+alter table public.teu_events
+  add column if not exists rejected_by uuid references auth.users(id) on delete set null;
+
+alter table public.teu_events
+  drop constraint if exists teu_events_approval_status_check;
+
+alter table public.teu_events
+  add constraint teu_events_approval_status_check
+  check (approval_status in ('pending','approved','rejected'));
+
+create index if not exists teu_events_rejected_month_idx
+  on public.teu_events(month_start, approval_status, created_at desc);
