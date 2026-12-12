@@ -487,12 +487,16 @@ async function addActivity(event) {
     return;
   }
 
-  const rosterMember = roster.find(
-    member =>
-      member.auth_user_id &&
-      String(member.auth_user_id) === String(currentSession.user.id) &&
-      member.active
-  );
+  const rosterMember = currentUserIsAdmin
+    ? roster.find(member =>
+        member.active &&
+        String(member.callsign).toLowerCase() === String($("member").value).toLowerCase()
+      )
+    : roster.find(member =>
+        member.auth_user_id &&
+        String(member.auth_user_id) === String(currentSession.user.id) &&
+        member.active
+      );
 
   if (!rosterMember) {
     showMessage(
@@ -533,7 +537,12 @@ async function addActivity(event) {
     activity_date: date,
     month_start: monthKey(dateObject),
     notes: reportDescription,
-    bodycam_url: validatedBodycamUrl
+    bodycam_url: validatedBodycamUrl,
+    ...(currentUserIsAdmin ? {
+      approval_status: "approved",
+      approved_by: currentSession.user.id,
+      approved_at: new Date().toISOString()
+    } : {})
   };
 
   const {error} = await sb.from("teu_events").insert(payload);
@@ -547,9 +556,11 @@ async function addActivity(event) {
   $("bodycamUrl").value = "";
   showMessage(
     "formMessage",
-    approvalSchemaReady
-      ? "Report submitted and is awaiting administrator approval."
-      : "Activity recorded. Run the report approval SQL migration to enable administrator approval.",
+    currentUserIsAdmin
+      ? "Report filed by administrator and approved. Statistics have been updated."
+      : approvalSchemaReady
+        ? "Report submitted and is awaiting administrator approval."
+        : "Activity recorded. Run the report approval SQL migration to enable administrator approval.",
     "success"
   );
   await load();
@@ -773,11 +784,21 @@ function populateMemberSelect() {
   const select = $("member");
   if (!select) return;
 
+  if (currentSession && currentUserIsAdmin) {
+    const activeMembers = roster.filter(member => member.active);
+    select.innerHTML = `<option value="">Select a TEU member</option>` +
+      activeMembers.map(member =>
+        `<option value="${escapeHtml(member.callsign)}">${escapeHtml(member.callsign)} — ${escapeHtml(member.name)}</option>`
+      ).join("");
+    select.disabled = activeMembers.length === 0;
+    return;
+  }
+
   if (currentSession) {
-    const ownMember = roster.find(
-      member => member.auth_user_id &&
-        String(member.auth_user_id) === String(currentSession.user.id) &&
-        member.active
+    const ownMember = roster.find(member =>
+      member.auth_user_id &&
+      String(member.auth_user_id) === String(currentSession.user.id) &&
+      member.active
     );
 
     if (ownMember) {
