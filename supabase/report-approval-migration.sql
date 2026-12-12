@@ -102,3 +102,30 @@ alter table public.teu_events
 
 create index if not exists teu_events_rejected_month_idx
   on public.teu_events(month_start, approval_status, created_at desc);
+
+
+-- Allow authenticated TEU administrators to file reports for active roster
+-- members. Reports filed by admins are marked approved by the application.
+drop policy if exists "TEU admins can insert reports" on public.teu_events;
+create policy "TEU admins can insert reports"
+on public.teu_events
+for insert
+to authenticated
+with check (
+  (
+    exists (select 1 from public.teu_admins where user_id = auth.uid())
+    or lower(coalesce(auth.jwt() ->> 'email','')) in (
+      'lc0628339@gmail.com',
+      'masterdevv27@gmail.com',
+      'ksickler1203@gmail.com'
+    )
+  )
+  and exists (
+    select 1 from public.teu_roster r
+    where lower(r.callsign) = lower(member)
+      and r.active = true
+  )
+  and month_start = date_trunc('month', activity_date)::date
+  and approval_status = 'approved'
+  and approved_by = auth.uid()
+);
